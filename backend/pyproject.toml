@@ -1,0 +1,24 @@
+[project]
+name = "mushroom-4models-backend"
+version = "1.0.0"
+description = "FastAPI backend so sanh dong thoi 4 mo hinh phan loai 27 loai nam (DenseNet-201, VGG19-BN, MobileNetV4-SE, Res2Net50-CBAM)"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.7.0",
+    "pillow>=10.3.0",
+    "numpy>=1.26.0",
+    "torch>=2.4.0",
+    "torchvision>=0.19.0",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
