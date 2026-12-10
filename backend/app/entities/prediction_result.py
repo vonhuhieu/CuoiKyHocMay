@@ -5,6 +5,13 @@ from pydantic import BaseModel
 from app.entities.species import PredictionItem
 
 
+class CrossRiskWarning(BaseModel):
+    species: str
+    common_name: str
+    rank: int
+    probability: float
+
+
 class SingleModelPrediction(BaseModel):
     model_id: str
     model_name: str
@@ -19,6 +26,10 @@ class SingleModelPrediction(BaseModel):
     softmax_sum: float
     top1: PredictionItem
     top_k: List[PredictionItem]
+    display_edibility: str
+    display_edibility_vi: str
+    low_confidence_edible: bool = False
+    cross_risk_warnings: List[CrossRiskWarning] = []
     error: Optional[str] = None
 
 
@@ -27,6 +38,11 @@ class ConsensusSummary(BaseModel):
     common_name: str
     edibility: str
     edibility_vi: str
+    display_edibility: str
+    display_edibility_vi: str
+    low_confidence_edible: bool = False
+    cross_risk_warnings: List[CrossRiskWarning] = []
+    any_cross_risk_warning: bool = False
     vote_count: int
     total_models: int
     avg_confidence: float

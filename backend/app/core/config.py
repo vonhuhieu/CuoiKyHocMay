@@ -5,7 +5,19 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 WEBSITE_DIR = BACKEND_DIR.parent
 WORKSPACE_ROOT = WEBSITE_DIR.parent
 ML_ROOT = WORKSPACE_ROOT / "MACHINE LEARNING"
-TEST_DATA_DIR = ML_ROOT / "data" / "mushroom-27-data" / "test"
+
+
+def _first_existing(*candidates: Path) -> Path:
+    for path in candidates:
+        if path.exists():
+            return path
+    return candidates[0]
+
+
+TEST_DATA_DIR = _first_existing(
+    WEBSITE_DIR / "data" / "mushroom-27-data" / "test",
+    ML_ROOT / "data" / "mushroom-27-data" / "test",
+)
 
 CORS_ORIGINS = [
     "http://localhost:5173",
@@ -17,11 +29,15 @@ CORS_ORIGINS = [
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024  # 15 MB
 ALLOWED_IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
-EDIBLE, POISONOUS, INEDIBLE = "edible", "poisonous", "inedible"
+EDIBLE, POISONOUS, INEDIBLE, UNCERTAIN = "edible", "poisonous", "inedible", "uncertain"
+EDIBLE_CONFIDENCE_THRESHOLD = 75.0
+CROSS_RISK_POISONOUS_THRESHOLD = 15.0
+
 EDIBILITY_VI = {
     EDIBLE: "Ăn được",
     POISONOUS: "Độc",
     INEDIBLE: "Không ăn được",
+    UNCERTAIN: "Không chắc chắn / Cần kiểm tra lại",
 }
 
 SPECIES_INFO = {
@@ -60,7 +76,10 @@ MODEL_CONFIGS = [
         "name": "DenseNet-201",
         "family": "DenseNet",
         "author": "Hiếu",
-        "checkpoint_path": ML_ROOT / "DenseNet - Hiếu" / "densenet201_v2" / "best.pt",
+        "checkpoint_path": _first_existing(
+            WEBSITE_DIR / "models" / "densenet201" / "best.pt",
+            ML_ROOT / "DenseNet - Hiếu" / "densenet201_v2" / "best.pt",
+        ),
         "params_m": 18.14,
         "checkpoint_mb": 70.5,
         "input_size": 224,
@@ -81,7 +100,10 @@ MODEL_CONFIGS = [
         "name": "VGG19-BN",
         "family": "VGG",
         "author": "Nhật (Phi)",
-        "checkpoint_path": ML_ROOT / "VGG - Phi" / "outputs" / "vgg19_bn" / "best.pt",
+        "checkpoint_path": _first_existing(
+            WEBSITE_DIR / "models" / "vgg19_bn" / "best.pt",
+            ML_ROOT / "VGG - Phi" / "outputs" / "vgg19_bn" / "best.pt",
+        ),
         "params_m": 20.57,
         "checkpoint_mb": 78.5,
         "input_size": 224,
@@ -102,7 +124,11 @@ MODEL_CONFIGS = [
         "name": "MobileNetV4-Conv-Medium-SE",
         "family": "MobileNet",
         "author": "Oanh",
-        "checkpoint_path": ML_ROOT / "MobileNet - Oanh" / "Oanh_MobileNetV4_SE_Final" / "best.pt",
+        "checkpoint_path": _first_existing(
+            WEBSITE_DIR / "Oanh_MobileNetV4_SE_Final" / "best.pt",
+            WEBSITE_DIR / "models" / "mobilenetv4_se" / "best.pt",
+            ML_ROOT / "MobileNet - Oanh" / "Oanh_MobileNetV4_SE_Final" / "best.pt",
+        ),
         "params_m": 10.08,
         "checkpoint_mb": 38.9,
         "input_size": 256,
@@ -114,8 +140,8 @@ MODEL_CONFIGS = [
         "macro_f1": 91.15,
         "edible_vs_not_acc": 97.06,
         "dangerous_errors": 17,
-        "best_epoch": 180,
-        "epochs_trained": 250,
+        "best_epoch": 89,
+        "epochs_trained": 92,
         "color": "#059669",
     },
     {
@@ -123,7 +149,10 @@ MODEL_CONFIGS = [
         "name": "Res2Net50-v1b-CBAM",
         "family": "ResNet",
         "author": "Duyên",
-        "checkpoint_path": ML_ROOT / "ResNet-Duyên" / "best.pt",
+        "checkpoint_path": _first_existing(
+            WEBSITE_DIR / "models" / "res2net50_cbam" / "best.pt",
+            ML_ROOT / "ResNet-Duyên" / "best.pt",
+        ),
         "params_m": 26.24,
         "checkpoint_mb": 100.5,
         "input_size": 256,
