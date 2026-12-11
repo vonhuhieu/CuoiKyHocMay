@@ -18,6 +18,11 @@ export async function fetchModels() {
   return parseResponse(res)
 }
 
+export async function fetchSamples() {
+  const res = await fetch(`${API_BASE}/samples`)
+  return parseResponse(res)
+}
+
 export async function predictUpload(file, { tta = false, topK = 5 } = {}) {
   const formData = new FormData()
   formData.append('file', file)
@@ -27,6 +32,14 @@ export async function predictUpload(file, { tta = false, topK = 5 } = {}) {
   const res = await fetch(`${API_BASE}/predict`, {
     method: 'POST',
     body: formData,
+  })
+  return parseResponse(res)
+}
+
+export async function predictSample(sampleId, { tta = false, topK = 5 } = {}) {
+  const params = new URLSearchParams({ tta: String(tta), top_k: String(topK) })
+  const res = await fetch(`${API_BASE}/samples/${encodeURIComponent(sampleId)}/predict?${params}`, {
+    method: 'POST',
   })
   return parseResponse(res)
 }

@@ -38,7 +38,7 @@ onMounted(async () => {
         {{ bootError }}
       </div>
 
-      <PredictView v-show="activeTab === 'predict'" />
+      <PredictView v-show="activeTab === 'predict'" :active="activeTab === 'predict'" />
       <BenchmarkView v-show="activeTab === 'benchmark'" :models="models" />
     </main>
   </div>

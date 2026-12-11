@@ -9,15 +9,19 @@ from PIL import Image
 
 from app.core.config import (
     ALLOWED_IMAGE_EXTS,
+    EDIBLE,
+    EDIBLE_CONFIDENCE_THRESHOLD,
     EDIBILITY_VI,
     INEDIBLE,
     POISONOUS,
     SPECIES_INFO,
     TEST_DATA_DIR,
+    UNCERTAIN,
 )
 from app.entities.prediction_result import (
     ComparePredictionResponse,
     ConsensusSummary,
+    CrossRiskWarning,
     SampleImageItem,
     SingleModelPrediction,
 )
@@ -108,17 +112,42 @@ class PredictionService:
 
         fastest = min(results, key=lambda r: r.latency_ms)
         most_conf = max(results, key=lambda r: r.top1.probability)
+        any_poisonous = any(r.top1.edibility == POISONOUS for r in results)
+        any_inedible = any(r.top1.edibility == INEDIBLE for r in results)
+
+        # Aggregate Top-3 poisonous cross-risk warnings across all loaded models
+        cross_map: Dict[str, CrossRiskWarning] = {}
+        for r in results:
+            for w in r.cross_risk_warnings:
+                prev = cross_map.get(w.species)
+                if prev is None or w.probability > prev.probability:
+                    cross_map[w.species] = w
+        consensus_cross_risks = sorted(cross_map.values(), key=lambda w: w.probability, reverse=True)
+        any_cross_risk = len(consensus_cross_risks) > 0
+
+        low_conf_edible = edibility == EDIBLE and avg_conf < EDIBLE_CONFIDENCE_THRESHOLD
+        if edibility == EDIBLE and (low_conf_edible or any_poisonous or any_cross_risk):
+            display_edibility = UNCERTAIN
+            display_edibility_vi = EDIBILITY_VI[UNCERTAIN]
+        else:
+            display_edibility = edibility
+            display_edibility_vi = EDIBILITY_VI.get(edibility, "Không xác định")
 
         return ConsensusSummary(
             agreed_species=agreed_species,
             common_name=common_name,
             edibility=edibility,
             edibility_vi=EDIBILITY_VI.get(edibility, "Không xác định"),
+            display_edibility=display_edibility,
+            display_edibility_vi=display_edibility_vi,
+            low_confidence_edible=low_conf_edible,
+            cross_risk_warnings=consensus_cross_risks,
+            any_cross_risk_warning=any_cross_risk,
             vote_count=vote_count,
             total_models=len(results),
             avg_confidence=avg_conf,
-            any_poisonous_warning=any(r.top1.edibility == POISONOUS for r in results),
-            any_inedible_warning=any(r.top1.edibility == INEDIBLE for r in results),
+            any_poisonous_warning=any_poisonous,
+            any_inedible_warning=any_inedible,
             fastest_model=fastest.model_name,
             fastest_latency_ms=fastest.latency_ms,
             highest_confidence_model=most_conf.model_name,

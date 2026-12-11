@@ -2,8 +2,17 @@
 from typing import Dict, List
 import numpy as np
 
-from app.core.config import EDIBILITY_VI, INEDIBLE, SPECIES_INFO
-from app.entities.prediction_result import SingleModelPrediction
+from app.core.config import (
+    CROSS_RISK_POISONOUS_THRESHOLD,
+    EDIBLE,
+    EDIBLE_CONFIDENCE_THRESHOLD,
+    EDIBILITY_VI,
+    INEDIBLE,
+    POISONOUS,
+    SPECIES_INFO,
+    UNCERTAIN,
+)
+from app.entities.prediction_result import CrossRiskWarning, SingleModelPrediction
 from app.entities.species import PredictionItem
 
 
@@ -39,6 +48,31 @@ class PredictionMapper:
         top_k: int = 5,
     ) -> SingleModelPrediction:
         items = PredictionMapper.to_prediction_items(probs, class_names, top_k=top_k)
+        top1 = items[0]
+
+        # Safety Override 1: Cross-risk poisonous species in Top-3 (> 15%) when Top-1 is not already poisonous
+        cross_risks: List[CrossRiskWarning] = []
+        if top1.edibility != POISONOUS:
+            for cand in items[:3]:
+                if cand.edibility == POISONOUS and cand.probability > CROSS_RISK_POISONOUS_THRESHOLD:
+                    cross_risks.append(
+                        CrossRiskWarning(
+                            species=cand.scientific_name,
+                            common_name=cand.common_name,
+                            rank=cand.rank,
+                            probability=cand.probability,
+                        )
+                    )
+
+        # Safety Override 2: Never show "Edible" when Top-1 confidence < 75% or cross-risk poisonous detected
+        low_conf_edible = top1.edibility == EDIBLE and top1.probability < EDIBLE_CONFIDENCE_THRESHOLD
+        if top1.edibility == EDIBLE and (low_conf_edible or len(cross_risks) > 0):
+            display_edibility = UNCERTAIN
+            display_edibility_vi = EDIBILITY_VI[UNCERTAIN]
+        else:
+            display_edibility = top1.edibility
+            display_edibility_vi = top1.edibility_vi
+
         return SingleModelPrediction(
             model_id=model_cfg["id"],
             model_name=model_cfg["name"],
@@ -51,6 +85,10 @@ class PredictionMapper:
             params_m=model_cfg["params_m"],
             latency_ms=round(float(latency_ms), 1),
             softmax_sum=round(float(probs.sum()), 4),
-            top1=items[0],
+            top1=top1,
             top_k=items,
+            display_edibility=display_edibility,
+            display_edibility_vi=display_edibility_vi,
+            low_confidence_edible=low_conf_edible,
+            cross_risk_warnings=cross_risks,
         )
